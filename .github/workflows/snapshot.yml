@@ -3,9 +3,10 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 name: Snapshot deploy
+# TODO: Remove import-encoded-items before merging
 on:
   push:
-    branches: [master]
+    branches: [master, import-encoded-items]
 
 permissions:
   contents: read
