@@ -5,7 +5,7 @@
 name: Snapshot deploy
 on:
   push:
-    branches: [master]
+    branches: [master, github-actions]
 
 permissions:
   contents: read
