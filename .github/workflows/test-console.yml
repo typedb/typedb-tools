@@ -33,14 +33,9 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: bazel-contrib/setup-bazel@0.15.0
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
         with:
-          bazelisk-cache: true
-          disk-cache: true
-          repository-cache: true
-          google-credentials: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
-          bazelrc: |
-            build --remote_cache https://storage.googleapis.com/typedb-engineers-bazel-remote-cache-europe-west1
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
       - name: test console assembly assembly
         env:
           CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-linux-x86_64

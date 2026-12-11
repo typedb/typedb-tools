@@ -16,57 +16,50 @@ jobs:
   console:
     name: Console snapshot ${{ matrix.target.label }}
     runs-on: ${{ matrix.target.runner }}
+    if: github.repository_owner == 'typedb'
     container: ${{ matrix.target.container }}
     strategy:
       fail-fast: false
       matrix:
         target:
-          - { label: linux-x86_64, bazel-arch: amd64, runner: ubuntu-22.04, container: "typedb/amazonlinux2-ci:3.12.0", bazel: "//console:deploy-linux-x86_64-targz" }
-          - { label: linux-arm64, bazel-arch: arm64, runner: ubuntu-22.04-arm, container: "typedb/amazonlinux2-ci:3.12.0", bazel: "//console:deploy-linux-arm64-targz" }
+          - { label: linux-x86_64, runner: ubuntu-22.04, container: "typedb/amazonlinux2-ci:3.13.0", bazel: "//console:deploy-linux-x86_64-targz" }
+          - { label: linux-arm64, runner: ubuntu-22.04-arm, container: "typedb/amazonlinux2-ci:3.13.0", bazel: "//console:deploy-linux-arm64-targz" }
           - { label: mac-x86_64, runner: macos-26-intel, container: null, bazel: "//console:deploy-mac-x86_64-zip" }
           - { label: mac-arm64, runner: macos-26, container: null, bazel: "//console:deploy-mac-arm64-zip" }
     steps:
+      # Node-based actions cannot run on Amazon Linux 2 (glibc 2.26)
       - name: Checkout
         run: |
           git init
           git config --global --add safe.directory $(pwd)
           git fetch "https://github.com/${GITHUB_REPOSITORY}.git" ${GITHUB_SHA}
           git checkout ${GITHUB_SHA}
-      - uses: bazel-contrib/setup-bazel@0.15.0
-        if: matrix.target.container == null
+      - if: matrix.target.container
+        uses: ./.github/actions/setup-amazonlinux
         with:
-          bazelisk-cache: true
-          disk-cache: true
-          repository-cache: true
-          google-credentials: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
-          bazelrc: |
-            build --remote_cache https://storage.googleapis.com/typedb-engineers-bazel-remote-cache-europe-west1
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - if: ${{ !matrix.target.container }}
+        uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
       - name: Deploy snapshot
         shell: bash
         env:
           CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-${{matrix.target.label}}
           DEPLOY_ARTIFACT_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
           DEPLOY_ARTIFACT_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
-          BAZEL_CACHE_URL: ${{ vars.BAZEL_CACHE_URL }}
-          BAZEL_CACHE_CREDENTIAL_JSON: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
         run: |
-          export BAZEL_CACHE_CREDENTIAL=$(echo $BAZEL_CACHE_CREDENTIAL_JSON | base64)
-          bazel run @typedb_dependencies//tool/bazelinstall:remote_cache_setup.sh
           bazel run --define version=$(git rev-parse HEAD) --compilation_mode=opt ${{ matrix.target.bazel }} -- snapshot
 
   typeql-check-windows:
     name: TypeQL Check snapshot windows-x86_64
     runs-on: windows-2022
+    if: github.repository_owner == 'typedb'
     steps:
       - uses: actions/checkout@v4
-      - uses: bazel-contrib/setup-bazel@0.15.0
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
         with:
-          bazelisk-cache: true
-          disk-cache: true
-          repository-cache: true
-          google-credentials: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
-          bazelrc: |
-            build --remote_cache ${{ vars.BAZEL_CACHE_URL }}
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
       - name: Prepare Windows build environment
         shell: cmd
         run: .github\windows\prepare.bat
@@ -84,16 +77,12 @@ jobs:
   console-windows:
     name: Console snapshot windows-x86_64
     runs-on: windows-2022
+    if: github.repository_owner == 'typedb'
     steps:
       - uses: actions/checkout@v4
-      - uses: bazel-contrib/setup-bazel@0.15.0
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
         with:
-          bazelisk-cache: true
-          disk-cache: true
-          repository-cache: true
-          google-credentials: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
-          bazelrc: |
-            build --remote_cache ${{ vars.BAZEL_CACHE_URL }}
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
       - name: Prepare Windows build environment
         shell: cmd
         run: .github\windows\prepare.bat
@@ -108,31 +97,32 @@ jobs:
   loader:
     name: Loader snapshot ${{ matrix.target.label }}
     runs-on: ${{ matrix.target.runner }}
+    if: github.repository_owner == 'typedb'
     container: ${{ matrix.target.container }}
     strategy:
       fail-fast: false
       matrix:
         target:
-          - { label: linux-x86_64, runner: ubuntu-22.04, container: "typedb/amazonlinux2-ci:3.12.0", bazel: "//loader:deploy-linux-x86_64-targz" }
-          - { label: linux-arm64, runner: ubuntu-22.04-arm, container: "typedb/amazonlinux2-ci:3.12.0", bazel: "//loader:deploy-linux-arm64-targz" }
+          - { label: linux-x86_64, runner: ubuntu-22.04, container: "typedb/amazonlinux2-ci:3.13.0", bazel: "//loader:deploy-linux-x86_64-targz" }
+          - { label: linux-arm64, runner: ubuntu-22.04-arm, container: "typedb/amazonlinux2-ci:3.13.0", bazel: "//loader:deploy-linux-arm64-targz" }
           - { label: mac-x86_64, runner: macos-26-intel, container: null, bazel: "//loader:deploy-mac-x86_64-zip" }
           - { label: mac-arm64, runner: macos-26, container: null, bazel: "//loader:deploy-mac-arm64-zip" }
     steps:
+      # Node-based actions cannot run on Amazon Linux 2 (glibc 2.26)
       - name: Checkout
         run: |
           git init
           git config --global --add safe.directory $(pwd)
           git fetch "https://github.com/${GITHUB_REPOSITORY}.git" ${GITHUB_SHA}
           git checkout ${GITHUB_SHA}
-      - uses: bazel-contrib/setup-bazel@0.15.0
-        if: matrix.target.container == null
+      - if: matrix.target.container
+        uses: ./.github/actions/setup-amazonlinux
         with:
-          bazelisk-cache: true
-          disk-cache: true
-          repository-cache: true
-          google-credentials: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
-          bazelrc: |
-            build --remote_cache https://storage.googleapis.com/typedb-engineers-bazel-remote-cache-europe-west1
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - if: ${{ !matrix.target.container }}
+        uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
       # Default GCC 7 does not support DuckDB compilation
       - name: Install GCC 10
         if: matrix.target.container != null
@@ -145,11 +135,7 @@ jobs:
           CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-${{matrix.target.label}}
           DEPLOY_ARTIFACT_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
           DEPLOY_ARTIFACT_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
-          BAZEL_CACHE_URL: ${{ vars.BAZEL_CACHE_URL }}
-          BAZEL_CACHE_CREDENTIAL_JSON: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
         run: |
-          export BAZEL_CACHE_CREDENTIAL=$(echo $BAZEL_CACHE_CREDENTIAL_JSON | base64)
-          bazel run @typedb_dependencies//tool/bazelinstall:remote_cache_setup.sh
           bazel run --define version=$(git rev-parse HEAD) \
             --compilation_mode=opt \
             ${{ matrix.target.bazel }} -- snapshot
@@ -157,16 +143,12 @@ jobs:
   loader-windows:
     name: Loader snapshot windows-x86_64
     runs-on: windows-2022
+    if: github.repository_owner == 'typedb'
     steps:
       - uses: actions/checkout@v4
-      - uses: bazel-contrib/setup-bazel@0.15.0
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
         with:
-          bazelisk-cache: true
-          disk-cache: true
-          repository-cache: true
-          google-credentials: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
-          bazelrc: |
-            build --remote_cache ${{ vars.BAZEL_CACHE_URL }}
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
       - name: Prepare Windows build environment
         shell: cmd
         run: .github\windows\prepare.bat
@@ -181,42 +163,39 @@ jobs:
   typeql-check:
     name: TypeQL Check snapshot ${{ matrix.target.label }}
     runs-on: ${{ matrix.target.runner }}
+    if: github.repository_owner == 'typedb'
     container: ${{ matrix.target.container }}
     strategy:
       fail-fast: false
       matrix:
         target:
-          - { label: linux-x86_64, runner: ubuntu-22.04, container: "typedb/amazonlinux2-ci:3.12.0", bazel: "//typeql-check:deploy-linux-x86_64-targz" }
-          - { label: linux-arm64, runner: ubuntu-22.04-arm, container: "typedb/amazonlinux2-ci:3.12.0", bazel: "//typeql-check:deploy-linux-arm64-targz" }
+          - { label: linux-x86_64, runner: ubuntu-22.04, container: "typedb/amazonlinux2-ci:3.13.0", bazel: "//typeql-check:deploy-linux-x86_64-targz" }
+          - { label: linux-arm64, runner: ubuntu-22.04-arm, container: "typedb/amazonlinux2-ci:3.13.0", bazel: "//typeql-check:deploy-linux-arm64-targz" }
           - { label: mac-x86_64, runner: macos-26-intel, container: null, bazel: "//typeql-check:deploy-mac-x86_64-zip" }
           - { label: mac-arm64, runner: macos-26, container: null, bazel: "//typeql-check:deploy-mac-arm64-zip" }
     steps:
+      # Node-based actions cannot run on Amazon Linux 2 (glibc 2.26)
       - name: Checkout
         run: |
           git init
           git config --global --add safe.directory $(pwd)
           git fetch "https://github.com/${GITHUB_REPOSITORY}.git" ${GITHUB_SHA}
           git checkout ${GITHUB_SHA}
-      - uses: bazel-contrib/setup-bazel@0.15.0
-        if: matrix.target.container == null
+      - if: matrix.target.container
+        uses: ./.github/actions/setup-amazonlinux
         with:
-          bazelisk-cache: true
-          disk-cache: true
-          repository-cache: true
-          google-credentials: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
-          bazelrc: |
-            build --remote_cache ${{ vars.BAZEL_CACHE_URL }}
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - if: ${{ !matrix.target.container }}
+        uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
       - name: Deploy snapshot
         shell: bash
         env:
           CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-${{matrix.target.label}}
           DEPLOY_ARTIFACT_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
           DEPLOY_ARTIFACT_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
-          BAZEL_CACHE_URL: ${{ vars.BAZEL_CACHE_URL }}
-          BAZEL_CACHE_CREDENTIAL_JSON: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
         run: |
-          export BAZEL_CACHE_CREDENTIAL=$(echo $BAZEL_CACHE_CREDENTIAL_JSON | base64)
-          bazel run @typedb_dependencies//tool/bazelinstall:remote_cache_setup.sh
           bazel run --define version=$(git rev-parse HEAD) \
             --compilation_mode=opt \
             ${{ matrix.target.bazel }} -- snapshot
