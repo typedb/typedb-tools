@@ -24,6 +24,7 @@ checkstyle_test(
     name = "checkstyle",
     include = glob([
         "*",
+        ".github/actions/*/*",
         ".github/workflows/*",
         ".github/windows/*",
     ]),

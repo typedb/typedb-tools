@@ -19,8 +19,7 @@ SET DEPLOY_ARTIFACT_USERNAME=%REPO_TYPEDB_USERNAME%
 SET DEPLOY_ARTIFACT_PASSWORD=%REPO_TYPEDB_PASSWORD%
 
 REM Bazel binary must produce a `.exe` instead of a binary without a file extension, otherwise windows cannot launch the binary
-git apply .github\windows\package_binary_as_exe.patch
+git apply .github\windows\package_binary_as_exe.patch || exit /b
 
 SET /p VER=<VERSION
-bazel --output_base=C:/b run --verbose_failures --enable_runfiles --define version=%VER% //%COMPONENT%:deploy-windows-x86_64-zip --compilation_mode=opt -- release
-IF %errorlevel% NEQ 0 EXIT /b %errorlevel%
+CALL bazel --output_base=C:/b run --verbose_failures --enable_runfiles --define version=%VER% //%COMPONENT%:deploy-windows-x86_64-zip --compilation_mode=opt -- release || exit /b
