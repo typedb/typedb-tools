@@ -19,11 +19,16 @@ bazel_dep(name = "rules_pkg", version = "1.0.1")
 bazel_dep(name = "rules_proto", version = "7.1.0")
 bazel_dep(name = "protobuf", version = "29.3", repo_name = "com_google_protobuf")
 
+# Drop Python 3.9 and 3.10, which have no Windows ARM64 interpreters, from these modules' pip hubs
 single_version_override(
     module_name = "grpc",
     version = "1.69.0",
-    # Drops Python 3.9 and 3.10, which have no Windows ARM64 interpreters and fail gRPC's pip hub there
     patches = ["//patches:grpc-python-versions.patch"],
+)
+single_version_override(
+    module_name = "protoc-gen-validate",
+    version = "1.0.4.bcr.2",
+    patches = ["//patches:protoc-gen-validate-python-versions.patch"],
 )
 
 # typedb ecosystem dependencies

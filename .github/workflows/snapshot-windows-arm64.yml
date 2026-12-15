@@ -20,6 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         component: [console, loader, typeql-check]
+    env:
+      # Bazel 8.9.0 embeds a JDK with the fix for Windows ARM64 hangs (bazelbuild/bazel#28520)
+      USE_BAZEL_VERSION: 8.9.0
     steps:
       - uses: actions/checkout@v4
       - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
@@ -35,3 +38,10 @@ jobs:
           REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
           REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
         run: .github\windows\deploy_snapshot.bat ${{ matrix.component }}
+      - name: Print Bazel server logs
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-Content C:\b\server\jvm.out -ErrorAction SilentlyContinue
+          Get-ChildItem C:\b -Filter 'java.log*' -ErrorAction SilentlyContinue | Get-Content -Tail 150
+          Get-ChildItem C:\b, $env:GITHUB_WORKSPACE -Recurse -Depth 2 -Filter 'hs_err_pid*.log' -ErrorAction SilentlyContinue | Get-Content

@@ -4,7 +4,10 @@
 
 load("@typedb_dependencies//tool/checkstyle:rules.bzl", "checkstyle_test")
 
-exports_files(["grpc-python-versions.patch"])
+exports_files([
+    "grpc-python-versions.patch",
+    "protoc-gen-validate-python-versions.patch",
+])
 
 checkstyle_test(
     name = "checkstyle",
