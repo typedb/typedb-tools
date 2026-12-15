@@ -1,0 +1,37 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+name: Snapshot deploy (Windows ARM64)
+# Prototype: move the jobs into snapshot.yml once they work
+on:
+  push:
+    branches: [github-actions-windows-arm]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-arm64:
+    name: ${{ matrix.component }} snapshot windows-arm64
+    runs-on: windows-11-arm
+    if: github.repository_owner == 'typedb'
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [console, loader, typeql-check]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
+        with:
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
+      - name: Prepare Windows build environment
+        shell: cmd
+        run: .github\windows\prepare.bat
+      - name: Deploy snapshot
+        shell: cmd
+        env:
+          CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
+          REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
+          REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
+        run: .github\windows\deploy_snapshot.bat ${{ matrix.component }}

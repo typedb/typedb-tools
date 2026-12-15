@@ -24,14 +24,14 @@ bazel_dep(name = "typedb_bazel_distribution", version = "0.0.0")
 git_override(
     module_name = "typedb_bazel_distribution",
     remote = "https://github.com/typedb/bazel-distribution",
-    commit = "890d556f60f6ae496fcfc1b7be4bc8c2b7a47082",
+    commit = "fc408ecc207030e3b39f69d684f09ad105a77ad3",
 )
 
 bazel_dep(name = "typedb_dependencies", version = "0.0.0")
 git_override(
     module_name = "typedb_dependencies",
     remote = "https://github.com/typedb/typedb-dependencies",
-    commit = "5655182f0d6ac9e7b1a6e767df7f48c511692ce2",
+    commit = "e6e49d178a9fc3766390ead7b1bb300b1e2445e2",
 )
 
 bazel_dep(name = "typeql", version = "0.0.0")
@@ -87,6 +87,7 @@ rust.toolchain(
     versions = ["1.93.0"],
     extra_target_triples = [
         "aarch64-apple-darwin",
+        "aarch64-pc-windows-msvc",
         "aarch64-unknown-linux-gnu",
         "x86_64-apple-darwin",
         "x86_64-pc-windows-msvc",
