@@ -23,6 +23,7 @@ jobs:
     env:
       # Bazel 8.9.0 embeds a JDK with the fix for Windows ARM64 hangs (bazelbuild/bazel#28520)
       USE_BAZEL_VERSION: 8.9.0
+      # No CARGO_BAZEL_GENERATOR_URL: Bazel can't delete the emulated x64 cargo-bazel after running it, so rules_rust builds a native one
     steps:
       - uses: actions/checkout@v4
       - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
@@ -34,7 +35,6 @@ jobs:
       - name: Deploy snapshot
         shell: cmd
         env:
-          CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
           REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
           REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
         run: .github\windows\deploy_snapshot.bat ${{ matrix.component }}
