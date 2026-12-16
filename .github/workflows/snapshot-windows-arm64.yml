@@ -45,3 +45,70 @@ jobs:
           Get-Content C:\b\server\jvm.out -ErrorAction SilentlyContinue
           Get-ChildItem C:\b -Filter 'java.log*' -ErrorAction SilentlyContinue | Get-Content -Tail 150
           Get-ChildItem C:\b, $env:GITHUB_WORKSPACE -Recurse -Depth 2 -Filter 'hs_err_pid*.log' -ErrorAction SilentlyContinue | Get-Content
+
+  test-windows-arm64:
+    name: Test windows-arm64
+    runs-on: windows-11-arm
+    needs: windows-arm64
+    env:
+      # A typedb-server-windows-arm64 snapshot from typedb's github-actions-windows-arm branch
+      TYPEDB_SERVER_VERSION: 259ab288a2edddf1a7f334e7dca17e05fab198c6
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download snapshots
+        run: |
+          function Get-Snapshot($name, $version) {
+            Invoke-WebRequest "https://repo.typedb.com/public/public-snapshot/raw/names/$name/versions/$version/$name-$version.zip" -OutFile "$name.zip"
+            Expand-Archive "$name.zip" -DestinationPath snapshots
+          }
+          Get-Snapshot typedb-server-windows-arm64 $env:TYPEDB_SERVER_VERSION
+          Get-Snapshot typedb-console-windows-arm64 $env:GITHUB_SHA
+          Get-Snapshot typedb-loader-windows-arm64 $env:GITHUB_SHA
+          Get-Snapshot typeql-check-windows-arm64 $env:GITHUB_SHA
+          Get-ChildItem snapshots -Recurse -Filter *.exe | ForEach-Object {
+            $bytes = [IO.File]::ReadAllBytes($_.FullName)
+            $machine = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3c) + 4)
+            "{0}: machine 0x{1:x4}" -f $_.Name, $machine
+            if ($machine -ne 0xaa64) { Write-Error "$($_.Name) is not an ARM64 executable" }
+          }
+      - name: Start TypeDB server
+        id: server
+        run: |
+          $server = Get-ChildItem snapshots -Recurse -Filter typedb_server_bin.exe
+          Start-Process -FilePath $server.FullName `
+            -ArgumentList '--development-mode.enabled=true', '--server.http.enabled=false' `
+            -RedirectStandardOutput typedb-server.out.log -RedirectStandardError typedb-server.err.log
+          foreach ($i in 1..60) {
+            try { (New-Object Net.Sockets.TcpClient('127.0.0.1', 1729)).Close(); exit 0 } catch { Start-Sleep -Seconds 1 }
+          }
+          Write-Error "TypeDB server did not start listening on port 1729"
+      - name: Test Console
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        working-directory: console/tests/assembly
+        run: |
+          $console = Get-ChildItem $env:GITHUB_WORKSPACE\snapshots -Recurse -Filter typedb_console_bin.exe
+          & $console.FullName --address=localhost:1729 --username=admin --password=password --tls-disabled --script=script.tqls
+      - name: Test Loader
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        working-directory: loader/tests/assembly
+        run: |
+          $loader = Get-ChildItem $env:GITHUB_WORKSPACE\snapshots -Recurse -Filter typedb_loader_bin*.exe
+          & $loader.FullName --address=localhost:1729 --username=admin --password=password --tls-disabled `
+            --database=loader-smoke-test --create-db --schema-file=schema.tql --query=insert.tql --data=data.csv --header
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (Test-Path loader_data_progress\rejects.csv) { Write-Error "Loader rejected rows" }
+      - name: Test TypeQL check
+        if: ${{ !cancelled() }}
+        run: |
+          $check = (Get-ChildItem snapshots -Recurse -Filter typeql-check.exe).FullName
+          & $check 'match $x isa person;'
+          if ($LASTEXITCODE) { Write-Error "typeql-check rejected a valid query" }
+          & $check 'match $x isa;'
+          if (-not $LASTEXITCODE) { Write-Error "typeql-check accepted an invalid query" }
+          exit 0
+      - name: Print TypeDB server logs
+        if: failure()
+        run: Get-Content typedb-server.out.log, typedb-server.err.log -ErrorAction SilentlyContinue
