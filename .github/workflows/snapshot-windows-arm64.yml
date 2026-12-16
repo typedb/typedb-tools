@@ -74,29 +74,20 @@ jobs:
             "{0}: machine 0x{1:x4}" -f $_.Name, $machine
             if ($machine -ne 0xaa64) { Write-Error "$($_.Name) is not an ARM64 executable" }
           }
-      - name: Start TypeDB server
-        id: server
-        run: |
-          $server = Get-ChildItem snapshots -Recurse -Filter typedb_server_bin.exe
-          Start-Process -FilePath $server.FullName `
-            -ArgumentList '--development-mode.enabled=true', '--server.http.enabled=false' `
-            -RedirectStandardOutput typedb-server.out.log -RedirectStandardError typedb-server.err.log
-          foreach ($i in 1..60) {
-            try { (New-Object Net.Sockets.TcpClient('127.0.0.1', 1729)).Close(); exit 0 } catch { Start-Sleep -Seconds 1 }
-          }
-          Write-Error "TypeDB server did not start listening on port 1729"
       - name: Test Console
-        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         working-directory: console/tests/assembly
         run: |
+          & $env:GITHUB_WORKSPACE\.github\windows\start_server.ps1
           $console = Get-ChildItem $env:GITHUB_WORKSPACE\snapshots -Recurse -Filter typedb_console_bin.exe
-          & $console.FullName --address=localhost:1729 --username=admin --password=password --tls-disabled --script=script.tqls
+          & $console.FullName --address=127.0.0.1:1729 --username=admin --password=password --tls-disabled --script=script.tqls
       - name: Test Loader
-        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         working-directory: loader/tests/assembly
         run: |
+          & $env:GITHUB_WORKSPACE\.github\windows\start_server.ps1
           $loader = Get-ChildItem $env:GITHUB_WORKSPACE\snapshots -Recurse -Filter typedb_loader_bin*.exe
-          & $loader.FullName --address=localhost:1729 --username=admin --password=password --tls-disabled `
+          & $loader.FullName --address=127.0.0.1:1729 --username=admin --password=password --tls-disabled `
             --database=loader-smoke-test --create-db --schema-file=schema.tql --query=insert.tql --data=data.csv --header
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if (Test-Path loader_data_progress\rejects.csv) { Write-Error "Loader rejected rows" }
