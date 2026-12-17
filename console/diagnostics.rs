@@ -18,7 +18,6 @@ const REPORTING_URL: &str = "https://typedb.com/api/diagnostics/v1/report";
 
 const ENV_URL: &str = "TYPEDB_CONSOLE_DIAGNOSTICS_URL";
 const ENV_DEBUG: &str = "TYPEDB_CONSOLE_DIAGNOSTICS_DEBUG";
-const ENV_TEST_PANIC: &str = "TYPEDB_CONSOLE_DIAGNOSTICS_TEST_PANIC";
 
 const SEND_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -37,9 +36,6 @@ pub fn init(version: &'static str) {
         previous_hook(info);
         report_panic(&config, info);
     }));
-    if env::var(ENV_TEST_PANIC).is_ok() {
-        panic!("diagnostics test panic");
-    }
 }
 
 fn report_panic(config: &Config, info: &PanicHookInfo<'_>) {
