@@ -57,6 +57,8 @@ jobs:
       run:
         shell: pwsh
     steps:
+      # Console's script checks the SHA-256 of its LF test files
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - name: Download snapshots
         run: |
