@@ -23,13 +23,6 @@ git apply .github\windows\package_binary_as_exe.patch || exit /b
 
 git rev-parse HEAD > version_snapshot.txt
 set /p VER=<version_snapshot.txt
-IF /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" (
-    SET PLATFORM=windows-arm64
-    REM Bazel 8.9.0 embeds a JDK with the fix for Windows ARM64 hangs ^(bazelbuild/bazel#28520^)
-    SET USE_BAZEL_VERSION=8.9.0
-    REM Without CARGO_BAZEL_GENERATOR_URL, rules_rust builds a native cargo-bazel: Bazel can't delete the emulated x64 one after running it
-) ELSE (
-    SET PLATFORM=windows-x86_64
-    SET CARGO_BAZEL_GENERATOR_URL=https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
-)
+SET PLATFORM=windows-x86_64
+IF /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" SET PLATFORM=windows-arm64
 CALL bazel --output_base=C:/b run --verbose_failures --enable_runfiles --define version=%VER% //%COMPONENT%:deploy-%PLATFORM%-zip --compilation_mode=opt -- snapshot || exit /b
