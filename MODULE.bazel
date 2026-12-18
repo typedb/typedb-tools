@@ -57,7 +57,7 @@ bazel_dep(name = "typedb_driver", version = "0.0.0")
 git_override(
     module_name = "typedb_driver",
     remote = "https://github.com/typedb/typedb-driver",
-    commit = "caace60d68b420262069eb8091a96a6502b0db47",
+    commit = "5c15a69372752fdd93af712a4c012927772083ed",
 )
 
 bazel_dep(name = "typedb_protocol", version = "0.0.0")
@@ -142,4 +142,5 @@ use_repo(
     "typedb_artifact_mac-x86_64",
     "typedb_artifact_mac-arm64",
     "typedb_artifact_windows-x86_64",
+    "typedb_artifact_windows-arm64",
 )

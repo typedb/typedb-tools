@@ -36,6 +36,10 @@ rust_test(
             "TYPEDB_CONSOLE_ARCHIVE": "$(rootpath //console:assemble-windows-x86_64-zip)",
             "TYPEDB_SERVER_ARCHIVE": "$(rootpath @typedb_artifact_windows-x86_64//file)",
         },
+        "@typedb_bazel_distribution//platform:is_windows_arm64" : {
+            "TYPEDB_CONSOLE_ARCHIVE": "$(rootpath //console:assemble-windows-arm64-zip)",
+            "TYPEDB_SERVER_ARCHIVE": "$(rootpath @typedb_artifact_windows-arm64//file)",
+        },
     }),
     data = select({
         "@typedb_bazel_distribution//platform:is_linux_x86_64": [
@@ -57,6 +61,10 @@ rust_test(
         "@typedb_bazel_distribution//platform:is_windows_x86_64" : [
             "//console:assemble-windows-x86_64-zip",
             "@typedb_artifact_windows-x86_64//file",
+        ],
+        "@typedb_bazel_distribution//platform:is_windows_arm64" : [
+            "//console:assemble-windows-arm64-zip",
+            "@typedb_artifact_windows-arm64//file",
         ],
     }),
     use_libtest_harness = True,
