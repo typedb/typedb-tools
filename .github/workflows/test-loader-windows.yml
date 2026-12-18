@@ -36,11 +36,18 @@ concurrency:
 
 jobs:
   unit-tests:
-    name: Loader unit tests (windows-x86_64)
-    runs-on: windows-2022
+    name: Loader unit tests (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows-x86_64, runner: windows-2022 }
+          # Bazel 8.9.0 fixes hangs on Windows ARM64 (bazelbuild/bazel#28520)
+          - { platform: windows-arm64, runner: windows-11-arm, bazel-version: 8.9.0 }
     env:
-      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
+      USE_BAZEL_VERSION: ${{ matrix.bazel-version }}
     defaults:
       run:
         shell: cmd
@@ -62,11 +69,18 @@ jobs:
           bazel --output_base=C:/b test --enable_runfiles --remote_download_all //loader/tests/relational_import:test-relational-import-cli --test_output=streamed
 
   assembly-tests:
-    name: Loader assembly tests (windows-x86_64)
-    runs-on: windows-2022
+    name: Loader assembly tests (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: windows-x86_64, runner: windows-2022 }
+          # Bazel 8.9.0 fixes hangs on Windows ARM64 (bazelbuild/bazel#28520)
+          - { platform: windows-arm64, runner: windows-11-arm, bazel-version: 8.9.0 }
     env:
-      CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
+      USE_BAZEL_VERSION: ${{ matrix.bazel-version }}
     defaults:
       run:
         shell: cmd

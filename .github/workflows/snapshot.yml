@@ -6,6 +6,7 @@ name: Snapshot deploy
 on:
   push:
     branches: [master]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -52,9 +53,18 @@ jobs:
           bazel run --define version=$(git rev-parse HEAD) --compilation_mode=opt ${{ matrix.target.bazel }} -- snapshot
 
   typeql-check-windows:
-    name: TypeQL Check snapshot windows-x86_64
-    runs-on: windows-2022
+    name: TypeQL Check snapshot ${{ matrix.target.label }}
+    runs-on: ${{ matrix.target.runner }}
     if: github.repository_owner == 'typedb'
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { label: windows-x86_64, runner: windows-2022 }
+          # Bazel 8.9.0 fixes hangs on Windows ARM64 (bazelbuild/bazel#28520)
+          - { label: windows-arm64, runner: windows-11-arm, bazel-version: 8.9.0 }
+    env:
+      USE_BAZEL_VERSION: ${{ matrix.target.bazel-version }}
     steps:
       - uses: actions/checkout@v4
       - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
@@ -66,7 +76,6 @@ jobs:
       - name: Deploy snapshot
         shell: cmd
         env:
-          CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
           REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
           REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
         run: .github\windows\deploy_snapshot.bat typeql-check
@@ -75,9 +84,18 @@ jobs:
   # workspace path, installs build dependencies via Chocolatey, and patches the binary to a `.exe`
   # so the GitHub-hosted runner can build and launch it.
   console-windows:
-    name: Console snapshot windows-x86_64
-    runs-on: windows-2022
+    name: Console snapshot ${{ matrix.target.label }}
+    runs-on: ${{ matrix.target.runner }}
     if: github.repository_owner == 'typedb'
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { label: windows-x86_64, runner: windows-2022 }
+          # Bazel 8.9.0 fixes hangs on Windows ARM64 (bazelbuild/bazel#28520)
+          - { label: windows-arm64, runner: windows-11-arm, bazel-version: 8.9.0 }
+    env:
+      USE_BAZEL_VERSION: ${{ matrix.target.bazel-version }}
     steps:
       - uses: actions/checkout@v4
       - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
@@ -89,7 +107,6 @@ jobs:
       - name: Deploy snapshot
         shell: cmd
         env:
-          CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
           REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
           REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
         run: .github\windows\deploy_snapshot.bat console
@@ -141,9 +158,18 @@ jobs:
             ${{ matrix.target.bazel }} -- snapshot
 
   loader-windows:
-    name: Loader snapshot windows-x86_64
-    runs-on: windows-2022
+    name: Loader snapshot ${{ matrix.target.label }}
+    runs-on: ${{ matrix.target.runner }}
     if: github.repository_owner == 'typedb'
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { label: windows-x86_64, runner: windows-2022 }
+          # Bazel 8.9.0 fixes hangs on Windows ARM64 (bazelbuild/bazel#28520)
+          - { label: windows-arm64, runner: windows-11-arm, bazel-version: 8.9.0 }
+    env:
+      USE_BAZEL_VERSION: ${{ matrix.target.bazel-version }}
     steps:
       - uses: actions/checkout@v4
       - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
@@ -155,7 +181,6 @@ jobs:
       - name: Deploy snapshot
         shell: cmd
         env:
-          CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
           REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
           REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
         run: .github\windows\deploy_snapshot.bat loader

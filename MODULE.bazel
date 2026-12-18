@@ -19,19 +19,31 @@ bazel_dep(name = "rules_pkg", version = "1.0.1")
 bazel_dep(name = "rules_proto", version = "7.1.0")
 bazel_dep(name = "protobuf", version = "29.3", repo_name = "com_google_protobuf")
 
+# Drop Python 3.9 and 3.10, which have no Windows ARM64 interpreters, from these modules' pip hubs
+single_version_override(
+    module_name = "grpc",
+    version = "1.69.0",
+    patches = ["//patches:grpc-python-versions.patch"],
+)
+single_version_override(
+    module_name = "protoc-gen-validate",
+    version = "1.0.4.bcr.2",
+    patches = ["//patches:protoc-gen-validate-python-versions.patch"],
+)
+
 # typedb ecosystem dependencies
 bazel_dep(name = "typedb_bazel_distribution", version = "0.0.0")
 git_override(
     module_name = "typedb_bazel_distribution",
     remote = "https://github.com/typedb/bazel-distribution",
-    commit = "890d556f60f6ae496fcfc1b7be4bc8c2b7a47082",
+    commit = "fc408ecc207030e3b39f69d684f09ad105a77ad3",
 )
 
 bazel_dep(name = "typedb_dependencies", version = "0.0.0")
 git_override(
     module_name = "typedb_dependencies",
     remote = "https://github.com/typedb/typedb-dependencies",
-    commit = "5655182f0d6ac9e7b1a6e767df7f48c511692ce2",
+    commit = "6bc8f5f7f4606b11ef6efc349dd39247c4b4acc3",
 )
 
 bazel_dep(name = "typeql", version = "0.0.0")
@@ -45,7 +57,7 @@ bazel_dep(name = "typedb_driver", version = "0.0.0")
 git_override(
     module_name = "typedb_driver",
     remote = "https://github.com/typedb/typedb-driver",
-    commit = "caace60d68b420262069eb8091a96a6502b0db47",
+    commit = "5c15a69372752fdd93af712a4c012927772083ed",
 )
 
 bazel_dep(name = "typedb_protocol", version = "0.0.0")
@@ -87,6 +99,7 @@ rust.toolchain(
     versions = ["1.93.0"],
     extra_target_triples = [
         "aarch64-apple-darwin",
+        "aarch64-pc-windows-msvc",
         "aarch64-unknown-linux-gnu",
         "x86_64-apple-darwin",
         "x86_64-pc-windows-msvc",
@@ -129,4 +142,5 @@ use_repo(
     "typedb_artifact_mac-x86_64",
     "typedb_artifact_mac-arm64",
     "typedb_artifact_windows-x86_64",
+    "typedb_artifact_windows-arm64",
 )

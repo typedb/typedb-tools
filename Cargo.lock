@@ -3773,7 +3773,7 @@ dependencies = [
 [[package]]
 name = "typedb-driver"
 version = "0.0.0"
-source = "git+https://github.com/typedb/typedb-driver?rev=caace60d68b420262069eb8091a96a6502b0db47#caace60d68b420262069eb8091a96a6502b0db47"
+source = "git+https://github.com/typedb/typedb-driver?rev=5c15a69372752fdd93af712a4c012927772083ed#5c15a69372752fdd93af712a4c012927772083ed"
 dependencies = [
  "async-std",
  "chrono",
