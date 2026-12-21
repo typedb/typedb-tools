@@ -19,18 +19,6 @@ bazel_dep(name = "rules_pkg", version = "1.0.1")
 bazel_dep(name = "rules_proto", version = "7.1.0")
 bazel_dep(name = "protobuf", version = "29.3", repo_name = "com_google_protobuf")
 
-# Drop Python 3.9 and 3.10, which have no Windows ARM64 interpreters, from these modules' pip hubs
-single_version_override(
-    module_name = "grpc",
-    version = "1.69.0",
-    patches = ["//patches:grpc-python-versions.patch"],
-)
-single_version_override(
-    module_name = "protoc-gen-validate",
-    version = "1.0.4.bcr.2",
-    patches = ["//patches:protoc-gen-validate-python-versions.patch"],
-)
-
 # typedb ecosystem dependencies
 bazel_dep(name = "typedb_bazel_distribution", version = "0.0.0")
 git_override(
@@ -43,7 +31,7 @@ bazel_dep(name = "typedb_dependencies", version = "0.0.0")
 git_override(
     module_name = "typedb_dependencies",
     remote = "https://github.com/typedb/typedb-dependencies",
-    commit = "6bc8f5f7f4606b11ef6efc349dd39247c4b4acc3",
+    commit = "1a6838db591be093902aa2ac89e2436ad136d381",
 )
 
 bazel_dep(name = "typeql", version = "0.0.0")
