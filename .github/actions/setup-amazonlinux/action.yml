@@ -1,0 +1,29 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+name: Set up Amazon Linux
+description: >-
+  Connects Bazel in the typedb/amazonlinux2-ci container to the remote cache, as typedb-dependencies' setup-bazel
+  action does on the runners (it cannot run on glibc 2.26).
+inputs:
+  cache-credential:
+    description: Service account key (JSON) for writing to the remote cache. Without it, the cache is read-only.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        CACHE_CREDENTIAL: ${{ inputs.cache-credential }}
+      run: |
+        git config --global maintenance.auto false
+        git config --global gc.auto 0
+        echo "build --remote_cache=https://storage.googleapis.com/typedb-engineers-bazel-remote-cache-europe-west1" \
+          >> ~/.bazelrc
+        if [ -n "$CACHE_CREDENTIAL" ]; then
+          printf '%s' "$CACHE_CREDENTIAL" > "$RUNNER_TEMP/bazel-cache-credential.json"
+          echo "build --google_credentials=$RUNNER_TEMP/bazel-cache-credential.json" >> ~/.bazelrc
+          echo "build --remote_upload_local_results=true" >> ~/.bazelrc
+        else
+          echo "build --remote_upload_local_results=false" >> ~/.bazelrc
+        fi

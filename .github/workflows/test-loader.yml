@@ -49,17 +49,9 @@ jobs:
       CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
-      # Bazel's git_repository deletes .git right after a fetch, which races git's detached background maintenance.
-      - run: git config --global maintenance.auto false && git config --global gc.auto 0
-      - uses: bazel-contrib/setup-bazel@0.15.0
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
         with:
-          bazelisk-cache: true
-          disk-cache: true
-          repository-cache: true
-          google-credentials: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
-          bazelrc: |
-            build --remote_cache https://storage.googleapis.com/typedb-engineers-bazel-remote-cache-europe-west1
-            build --remote_upload_local_results=${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON != '' }}
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
       - run: bazel test //loader:loader-unit-tests --test_output=streamed
       - run: bazel test //loader/relational_import:unit-tests //loader/relational_import:test-relational-import --test_output=streamed
       - run: bazel test //loader/tests/relational_import:test-relational-import-cli --test_output=streamed
@@ -79,15 +71,7 @@ jobs:
       CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
-      # Bazel's git_repository deletes .git right after a fetch, which races git's detached background maintenance.
-      - run: git config --global maintenance.auto false && git config --global gc.auto 0
-      - uses: bazel-contrib/setup-bazel@0.15.0
+      - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
         with:
-          bazelisk-cache: true
-          disk-cache: true
-          repository-cache: true
-          google-credentials: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
-          bazelrc: |
-            build --remote_cache https://storage.googleapis.com/typedb-engineers-bazel-remote-cache-europe-west1
-            build --remote_upload_local_results=${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON != '' }}
+          cache-credential: ${{ secrets.BAZEL_CACHE_CREDENTIAL_JSON }}
       - run: bazel test //loader/tests/assembly:test-loader --test_output=streamed
