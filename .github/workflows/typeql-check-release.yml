@@ -161,9 +161,15 @@ jobs:
   # workspace path, installs build dependencies via Chocolatey, and patches the binary to a `.exe`
   # so the GitHub-hosted runner can build and launch it.
   deploy-windows:
-    name: Deploy windows-x86_64
-    runs-on: windows-2022
+    name: Deploy ${{ matrix.target.label }}
+    runs-on: ${{ matrix.target.runner }}
     needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { label: windows-x86_64, runner: windows-2022 }
+          - { label: windows-arm64, runner: windows-11-arm }
     steps:
       - uses: actions/checkout@v4
       - uses: typedb/typedb-dependencies/.github/actions/setup-bazel@master
@@ -175,7 +181,6 @@ jobs:
       - name: Deploy release artifact to Cloudsmith
         shell: cmd
         env:
-          CARGO_BAZEL_GENERATOR_URL: https://repo.typedb.com/public/public-tools/raw/versions/0.0.0/cargo-bazel-win-x86_64
           REPO_TYPEDB_USERNAME: ${{ vars.REPO_TYPEDB_USERNAME }}
           REPO_TYPEDB_PASSWORD: ${{ secrets.REPO_TYPEDB_PASSWORD }}
         run: .github\windows\deploy_release.bat typeql-check

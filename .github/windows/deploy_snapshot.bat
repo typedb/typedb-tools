@@ -23,4 +23,6 @@ git apply .github\windows\package_binary_as_exe.patch || exit /b
 
 git rev-parse HEAD > version_snapshot.txt
 set /p VER=<version_snapshot.txt
-CALL bazel --output_base=C:/b run --verbose_failures --enable_runfiles --define version=%VER% //%COMPONENT%:deploy-windows-x86_64-zip --compilation_mode=opt -- snapshot || exit /b
+SET PLATFORM=windows-x86_64
+IF /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" SET PLATFORM=windows-arm64
+CALL bazel --output_base=C:/b run --verbose_failures --enable_runfiles --define version=%VER% //%COMPONENT%:deploy-%PLATFORM%-zip --compilation_mode=opt -- snapshot || exit /b

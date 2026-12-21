@@ -10,7 +10,7 @@ load("@typedb_bazel_distribution//common:rules.bzl", "assemble_targz", "assemble
 load("@typedb_dependencies//distribution:deployment.bzl", "deployment")
 load("@typedb_dependencies//tool/checkstyle:rules.bzl", "checkstyle_test")
 load("@typedb_bazel_distribution//platform:constraints.bzl", "constraint_linux_arm64", "constraint_linux_x86_64",
-     "constraint_mac_arm64", "constraint_mac_x86_64", "constraint_win_x86_64")
+     "constraint_mac_arm64", "constraint_mac_x86_64", "constraint_win_arm64", "constraint_win_x86_64")
 
 load("@rules_rust//rust:defs.bzl", "rust_binary", "rustfmt_test")
 
@@ -90,6 +90,14 @@ assemble_zip(
     target_compatible_with = constraint_win_x86_64
 )
 
+assemble_zip(
+    name = "assemble-windows-arm64-zip",
+    output_filename = "typedb-console-windows-arm64",
+    targets = [":console-artifact-native", "//binary:assemble-bat-targz"],
+    visibility = ["//visibility:public"],
+    target_compatible_with = constraint_win_arm64
+)
+
 deploy_artifact(
     name = "deploy-linux-x86_64-targz",
     target = ":assemble-linux-x86_64-targz",
@@ -135,6 +143,16 @@ deploy_artifact(
     target = ":assemble-windows-x86_64-zip",
     artifact_group = "typedb-console-windows-x86_64",
     artifact_name = "typedb-console-windows-x86_64-{version}.zip",
+    snapshot = deployment['artifact']['snapshot']['upload'],
+    release = deployment['artifact']['release']['upload'],
+    visibility = ["//visibility:public"],
+)
+
+deploy_artifact(
+    name = "deploy-windows-arm64-zip",
+    target = ":assemble-windows-arm64-zip",
+    artifact_group = "typedb-console-windows-arm64",
+    artifact_name = "typedb-console-windows-arm64-{version}.zip",
     snapshot = deployment['artifact']['snapshot']['upload'],
     release = deployment['artifact']['release']['upload'],
     visibility = ["//visibility:public"],
